@@ -35,11 +35,11 @@ if source == "Manual entry":
 else:
     events, cal_err = load_calendar()
     if cal_err:
-    st.error(f"Could not load the calendar feed: {cal_err}. Use Manual entry for now.")
-    if st.button("Retry feed"):
-        load_calendar.clear()
-        st.rerun()
-    st.stop()
+        st.error(f"Could not load the calendar feed: {cal_err}. Use Manual entry for now.")
+        if st.button("Retry feed"):
+            load_calendar.clear()
+            st.rerun()
+        st.stop()
     if events.empty:
         st.info("No high-impact USD events in the feed this week.")
         st.stop()
