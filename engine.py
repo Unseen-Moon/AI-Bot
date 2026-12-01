@@ -116,6 +116,37 @@ def backtest(y, n=24):
         en.append(abs(y[i - 1] - y[i]))
     return float(np.mean(em)), float(np.mean(en))
 
+def explain(y, model, sd, forecast=None):
+    """Plain-language reasons built from the same numbers the model used."""
+    last = float(y[-1])
+    lines = [
+        f"Last print: {last:,.2f}. Model estimate: {model:,.2f} "
+        f"({model - last:+,.2f} from the last print)."
+    ]
+    if len(y) >= 6:
+        trend = y[-3:].mean() - y[-6:-3].mean()
+        direction = "rising" if trend > 0 else "falling"
+        lines.append(
+            f"Recent trend: the last 3 prints are {direction} by {abs(trend):,.2f} "
+            f"compared with the 3 before them. The model uses this pattern in its projection."
+        )
+    avg = y.mean()
+    lines.append(
+        f"Long-run level: the average of the last {len(y)} prints is {avg:,.2f}. "
+        f"The estimate is {'above' if model > avg else 'below'} that level."
+    )
+    if forecast is not None and sd > 0:
+        gap = model - forecast
+        lines.append(
+            f"Consensus is {forecast:,.2f}. The model is {gap:+,.2f} from consensus "
+            f"({gap / sd:+.2f} times its typical error). The final prediction is "
+            f"{CONSENSUS_WEIGHT:.0%} consensus and {1 - CONSENSUS_WEIGHT:.0%} model."
+        )
+    lines.append(
+        f"Typical model error is about ±{sd:,.2f}, so treat the prediction as a range, not a point."
+    )
+    return lines
+
 
 def analyse(hist, forecast=None, usd_up=True, window=72):
     """Predict the next actual from history, blended with the consensus forecast."""
@@ -138,5 +169,6 @@ def analyse(hist, forecast=None, usd_up=True, window=72):
                        usd_bias="USD bullish" if above == usd_up else "USD bearish")
     if len(y) >= 48:
         out["mae_model"], out["mae_naive"] = backtest(y)
+            out["reasons"] = explain(y, model, sd, forecast)
     return out
   
