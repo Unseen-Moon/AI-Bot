@@ -35,8 +35,11 @@ if source == "Manual entry":
 else:
     events, cal_err = load_calendar()
     if cal_err:
-        st.error(f"Could not load the calendar feed: {cal_err}. Use Manual entry for now.")
-        st.stop()
+    st.error(f"Could not load the calendar feed: {cal_err}. Use Manual entry for now.")
+    if st.button("Retry feed"):
+        load_calendar.clear()
+        st.rerun()
+    st.stop()
     if events.empty:
         st.info("No high-impact USD events in the feed this week.")
         st.stop()
@@ -70,6 +73,9 @@ if not key:
     st.info("Add a free FRED API key in the sidebar to unlock model predictions.")
 
 if results:
+        st.subheader("Why this prediction")
+    for line in r.get("reasons", []):
+        st.write("- " + line)
     pick = st.selectbox("Inspect an event", list(results))
     st.line_chart(hists[pick].tail(48))
     r = results[pick]
