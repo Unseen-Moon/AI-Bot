@@ -13,9 +13,12 @@ key = st.sidebar.text_input("FRED API key", os.getenv("FRED_API_KEY", ""), type=
 source = st.sidebar.radio("Calendar source", ["Live feed", "Manual entry"])
 
 
-@st.cache_data(ttl=1800, show_spinner="Loading calendar...")
+@st.cache_data(ttl=3600, show_spinner="Loading calendar...")
 def load_calendar():
-    return eg.usd_high_impact()
+    try:
+        return eg.usd_high_impact(), None
+    except Exception as e:
+        return None, str(e)
 
 
 @st.cache_data(ttl=86400, show_spinner="Loading FRED history...")
@@ -30,10 +33,9 @@ if source == "Manual entry":
     events = pd.DataFrame([{"title": title, "date": pd.Timestamp.now(tz="UTC"),
                             "forecast": str(fc_in), "previous": str(pv_in)}])
 else:
-    try:
-        events = load_calendar()
-    except Exception as e:  # network error, rate limit, feed format change
-        st.error(f"Could not load the calendar feed: {e}. Use Manual entry or set CALENDAR_URL.")
+    events, cal_err = load_calendar()
+    if cal_err:
+        st.error(f"Could not load the calendar feed: {cal_err}. Use Manual entry for now.")
         st.stop()
     if events.empty:
         st.info("No high-impact USD events in the feed this week.")
